@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Alpha</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f4f6f8;
+        }
+
+        h1 {
+            color: #1f4e79;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #1f4e79;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #163a5a;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Project Alpha</h1>
+
+    <p>Welcome to our application.</p>
+
+    <button onclick="checkBackend()">Check Backend</button>
+
+    <p id="result">Backend status will appear here.</p>
+
+    <script>
+        async function checkBackend() {
+            const result = document.getElementById("result");
+
+            result.textContent = "Checking backend...";
+
+            try {
+                const response = await fetch("/api/health");
+
+                if (!response.ok) {
+                    throw new Error("Backend request failed");
+                }
+
+                const data = await response.json();
+
+                result.textContent = "Backend Status: " + data.status;
+
+            } catch (error) {
+                result.textContent = "Backend is not reachable.";
+            }
+        }
+    </script>
+
+</body>
+</html>
