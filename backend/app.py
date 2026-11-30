@@ -1,9 +1,13 @@
 
+import json
+from pathlib import Path
 
 from flask import Flask, jsonify
-from funding_agent import collect_sources
+from funding_agent import load_funding_sources
 
 app = Flask(__name__)
+
+PAGES_FILE = Path(__file__).parent / "funding_pages.json"
 
 
 @app.route("/")
@@ -23,25 +27,28 @@ def health():
 
 @app.route("/funding")
 def funding():
-    opportunities = [
-        {
-            "title": "Sample Research Funding Call",
-            "agency": "Sample Funding Agency",
-            "research_area": "Computer Science",
-            "deadline": "To be announced",
-            "eligibility": "Researchers and faculty members",
-            "status": "Sample Data",
-            "official_link": ""
-        }
-    ]
-
-    return jsonify(opportunities)
+    return jsonify([])
 
 
 @app.route("/sources")
 def sources():
-    return jsonify(collect_sources())
+    return jsonify(load_funding_sources())
+
+
+@app.route("/funding-pages")
+def funding_pages():
+    if not PAGES_FILE.exists():
+        return jsonify({
+            "message": "Funding pages have not been collected yet.",
+            "status": "not_collected"
+        }), 200
+
+    with open(PAGES_FILE, "r", encoding="utf-8") as file:
+        pages = json.load(file)
+
+    return jsonify(pages)
 
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
+
