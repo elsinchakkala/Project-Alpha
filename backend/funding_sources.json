@@ -1,0 +1,41 @@
+
+{
+    "sources": [
+        {
+            "name": "ANRF",
+            "url": "https://anrfonline.in/ANRF/HomePage",
+            "country": "India",
+            "category": "Research Funding"
+        },
+        {
+            "name": "DST",
+            "url": "https://www.dst.gov.in/",
+            "country": "India",
+            "category": "Science and Technology Funding"
+        },
+        {
+            "name": "DST e-PMS",
+            "url": "https://onlinedst.gov.in/",
+            "country": "India",
+            "category": "Research Project Proposals"
+        },
+        {
+            "name": "ICMR",
+            "url": "https://www.icmr.gov.in/call-for-proposals",
+            "country": "India",
+            "category": "Medical Research Funding"
+        },
+        {
+            "name": "DBT eProMIS",
+            "url": "https://www.dbtepromis.nic.in/",
+            "country": "India",
+            "category": "Biotechnology Funding"
+        },
+        {
+            "name": "India Science and Technology",
+            "url": "https://www.indiascienceandtechnology.gov.in/latest-updates",
+            "country": "India",
+            "category": "Science and Technology Opportunities"
+        }
+    ]
+}

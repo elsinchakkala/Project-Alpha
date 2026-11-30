@@ -1,3 +1,4 @@
+
 from flask import Flask, jsonify
 
 app = Flask(__name__)
@@ -14,6 +15,22 @@ def health():
     return jsonify({
         "status": "healthy"
     })
+
+@app.route("/funding")
+def funding():
+    opportunities = [
+        {
+            "title": "Sample Research Funding Call",
+            "agency": "Sample Funding Agency",
+            "research_area": "Computer Science",
+            "deadline": "To be announced",
+            "eligibility": "Researchers and faculty members",
+            "status": "Sample Data",
+            "official_link": ""
+        }
+    ]
+
+    return jsonify(opportunities)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)

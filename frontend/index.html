@@ -1,22 +1,66 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Project Alpha</title>
+
+    <title>Project Alpha - Funding Opportunities</title>
 
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 800px;
-            margin: 50px auto;
+            max-width: 1000px;
+            margin: 40px auto;
             padding: 20px;
             background-color: #f4f6f8;
         }
 
         h1 {
             color: #1f4e79;
+        }
+
+        .intro {
+            color: #555;
+        }
+
+        .section-title {
+            margin-top: 35px;
+            color: #1f4e79;
+        }
+
+        .funding-card {
+            background-color: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .funding-card h3 {
+            color: #1f4e79;
+            margin-top: 0;
+        }
+
+        .details {
+            line-height: 1.8;
+        }
+
+        .status {
+            display: inline-block;
+            background-color: #e1f3e8;
+            color: #216e39;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 14px;
+        }
+
+        .official-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: #1f4e79;
+            font-weight: bold;
         }
 
         button {
@@ -33,7 +77,7 @@
         }
 
         #result {
-            margin-top: 20px;
+            margin-top: 15px;
             font-weight: bold;
         }
     </style>
@@ -43,13 +87,22 @@
 
     <h1>Project Alpha</h1>
 
-    <p>Welcome to our application.</p>
+    <p class="intro">
+        Discover research funding opportunities and open funding calls.
+    </p>
 
     <button onclick="checkBackend()">Check Backend</button>
 
     <p id="result">Backend status will appear here.</p>
 
+    <h2 class="section-title">Funding Opportunities</h2>
+
+    <div id="funding-list">
+        <p>Loading funding opportunities...</p>
+    </div>
+
     <script>
+
         async function checkBackend() {
             const result = document.getElementById("result");
 
@@ -70,6 +123,67 @@
                 result.textContent = "Backend is not reachable.";
             }
         }
+
+        async function loadFunding() {
+            const fundingList = document.getElementById("funding-list");
+
+            fundingList.innerHTML =
+                "<p>Loading funding opportunities...</p>";
+
+            try {
+                const response = await fetch("/api/funding");
+
+                if (!response.ok) {
+                    throw new Error("Funding request failed");
+                }
+
+                const opportunities = await response.json();
+
+                fundingList.innerHTML = "";
+
+                if (opportunities.length === 0) {
+                    fundingList.innerHTML =
+                        "<p>No funding opportunities available.</p>";
+                    return;
+                }
+
+                opportunities.forEach(function (item) {
+                    const card = document.createElement("div");
+
+                    card.className = "funding-card";
+
+                    const title = document.createElement("h3");
+                    title.textContent = item.title;
+
+                    const status = document.createElement("p");
+                    status.className = "status";
+                    status.textContent = item.status;
+
+                    const details = document.createElement("div");
+                    details.className = "details";
+
+                    details.innerHTML = `
+                        <p><strong>Agency:</strong> ${item.agency}</p>
+                        <p><strong>Research Area:</strong> ${item.research_area}</p>
+                        <p><strong>Deadline:</strong> ${item.deadline}</p>
+                        <p><strong>Eligibility:</strong> ${item.eligibility}</p>
+                    `;
+
+                    card.appendChild(title);
+                    card.appendChild(status);
+                    card.appendChild(details);
+
+                    fundingList.appendChild(card);
+                });
+
+            } catch (error) {
+                fundingList.innerHTML =
+                    "<p>Unable to load funding opportunities.</p>";
+            }
+        }
+
+        loadFunding();
+
     </script>
 
 </body>
