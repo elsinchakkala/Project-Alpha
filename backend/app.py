@@ -1,7 +1,10 @@
 
+
 from flask import Flask, jsonify
+from funding_agent import collect_sources
 
 app = Flask(__name__)
+
 
 @app.route("/")
 def home():
@@ -10,11 +13,13 @@ def home():
         "status": "success"
     })
 
+
 @app.route("/health")
 def health():
     return jsonify({
         "status": "healthy"
     })
+
 
 @app.route("/funding")
 def funding():
@@ -31,6 +36,12 @@ def funding():
     ]
 
     return jsonify(opportunities)
+
+
+@app.route("/sources")
+def sources():
+    return jsonify(collect_sources())
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
