@@ -11,61 +11,29 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 1000px;
+            max-width: 1100px;
             margin: 40px auto;
             padding: 20px;
-            background-color: #f4f6f8;
+            background: #f4f6f8;
+            color: #333;
         }
 
-        h1 {
+        h1, h2, h3 {
             color: #1f4e79;
         }
 
         .intro {
             color: #555;
+            line-height: 1.6;
         }
 
         .section-title {
             margin-top: 35px;
-            color: #1f4e79;
-        }
-
-        .funding-card {
-            background-color: white;
-            padding: 20px;
-            margin: 20px 0;
-            border-radius: 8px;
-            border: 1px solid #ddd;
-        }
-
-        .funding-card h3 {
-            color: #1f4e79;
-            margin-top: 0;
-        }
-
-        .details {
-            line-height: 1.8;
-        }
-
-        .status {
-            display: inline-block;
-            background-color: #e1f3e8;
-            color: #216e39;
-            padding: 5px 10px;
-            border-radius: 15px;
-            font-size: 14px;
-        }
-
-        .official-link {
-            display: inline-block;
-            margin-top: 10px;
-            color: #1f4e79;
-            font-weight: bold;
         }
 
         button {
             padding: 10px 20px;
-            background-color: #1f4e79;
+            background: #1f4e79;
             color: white;
             border: none;
             border-radius: 5px;
@@ -73,12 +41,101 @@
         }
 
         button:hover {
-            background-color: #163a5a;
+            background: #163a5a;
         }
 
         #result {
             margin-top: 15px;
             font-weight: bold;
+        }
+
+        .funding-card {
+            background: white;
+            padding: 20px;
+            margin: 18px 0;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .funding-card h3 {
+            margin-top: 0;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 13px;
+            background: #eee;
+        }
+
+        .status-open {
+            background: #e1f3e8;
+            color: #216e39;
+        }
+
+        .status-closed {
+            background: #fbe4e4;
+            color: #9b2222;
+        }
+
+        .details {
+            line-height: 1.8;
+        }
+
+        .official-link {
+            color: #1f4e79;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 14px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #1f4e79;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        .info-box {
+            background: white;
+            padding: 18px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .small-text {
+            color: #666;
+            font-size: 13px;
+        }
+
+        @media (max-width: 700px) {
+            body {
+                margin: 10px;
+                padding: 10px;
+            }
+
+            table {
+                font-size: 13px;
+            }
+
+            th, td {
+                padding: 8px;
+            }
         }
     </style>
 </head>
@@ -88,12 +145,13 @@
     <h1>Project Alpha</h1>
 
     <p class="intro">
-        Discover research funding opportunities and open funding calls.
+        Discover research funding opportunities and official funding calls.
+        Check application status, deadlines, eligibility and official links.
     </p>
 
     <button onclick="checkBackend()">Check Backend</button>
 
-    <p id="result">Backend status will appear here.</p>
+    <p id="result">Backend status has not been checked.</p>
 
     <h2 class="section-title">Funding Opportunities</h2>
 
@@ -101,8 +159,31 @@
         <p>Loading funding opportunities...</p>
     </div>
 
-    <script>
+    <h2 class="section-title">Official Funding Sources</h2>
 
+    <table>
+        <thead>
+            <tr>
+                <th>Funding Agency</th>
+                <th>Category</th>
+                <th>Official Website</th>
+            </tr>
+        </thead>
+
+        <tbody id="sources-list">
+            <tr>
+                <td colspan="3">Loading funding sources...</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 class="section-title">Website Reading Status</h2>
+
+    <div id="pages-list" class="info-box">
+        <p>Loading website status...</p>
+    </div>
+
+    <script>
         async function checkBackend() {
             const result = document.getElementById("result");
 
@@ -117,18 +198,22 @@
 
                 const data = await response.json();
 
-                result.textContent = "Backend Status: " + data.status;
+                result.textContent =
+                    "Backend Status: " + data.status;
 
             } catch (error) {
-                result.textContent = "Backend is not reachable.";
+                result.textContent =
+                    "Backend is not reachable.";
             }
         }
 
-        async function loadFunding() {
-            const fundingList = document.getElementById("funding-list");
 
-            fundingList.innerHTML =
-                "<p>Loading funding opportunities...</p>";
+        async function loadFunding() {
+            const fundingList =
+                document.getElementById("funding-list");
+
+            fundingList.textContent =
+                "Loading funding opportunities...";
 
             try {
                 const response = await fetch("/api/funding");
@@ -139,50 +224,208 @@
 
                 const opportunities = await response.json();
 
-                fundingList.innerHTML = "";
+                fundingList.replaceChildren();
 
-                if (opportunities.length === 0) {
-                    fundingList.innerHTML =
-                        "<p>No funding opportunities available.</p>";
+                if (!Array.isArray(opportunities) ||
+                    opportunities.length === 0) {
+
+                    fundingList.textContent =
+                        "No verified funding opportunities " +
+                        "are available yet.";
+
                     return;
                 }
 
-                opportunities.forEach(function (item) {
+                opportunities.forEach(function(item) {
                     const card = document.createElement("div");
-
                     card.className = "funding-card";
 
                     const title = document.createElement("h3");
-                    title.textContent = item.title;
+                    title.textContent =
+                        item.title || "Untitled Funding Call";
 
-                    const status = document.createElement("p");
+                    const status = document.createElement("span");
                     status.className = "status";
-                    status.textContent = item.status;
+
+                    const statusText =
+                        item.status || "Not verified";
+
+                    status.textContent = statusText;
+
+                    if (statusText.toLowerCase() === "open") {
+                        status.classList.add("status-open");
+                    }
+
+                    if (statusText.toLowerCase() === "closed") {
+                        status.classList.add("status-closed");
+                    }
 
                     const details = document.createElement("div");
                     details.className = "details";
 
-                    details.innerHTML = `
-                        <p><strong>Agency:</strong> ${item.agency}</p>
-                        <p><strong>Research Area:</strong> ${item.research_area}</p>
-                        <p><strong>Deadline:</strong> ${item.deadline}</p>
-                        <p><strong>Eligibility:</strong> ${item.eligibility}</p>
-                    `;
+                    addDetail(details, "Agency", item.agency);
+                    addDetail(details, "Research Area",
+                        item.research_area);
+                    addDetail(details, "Opening Date",
+                        item.opening_date);
+                    addDetail(details, "Deadline",
+                        item.deadline);
+                    addDetail(details, "Funding Amount",
+                        item.funding_amount);
+                    addDetail(details, "Eligibility",
+                        item.eligibility);
+                    addDetail(details, "Last Verified",
+                        item.last_verified);
 
                     card.appendChild(title);
                     card.appendChild(status);
                     card.appendChild(details);
 
+                    if (item.official_link) {
+                        const link = document.createElement("a");
+                        link.className = "official-link";
+                        link.href = item.official_link;
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                        link.textContent = "View Official Call";
+
+                        card.appendChild(link);
+                    }
+
                     fundingList.appendChild(card);
                 });
 
             } catch (error) {
-                fundingList.innerHTML =
-                    "<p>Unable to load funding opportunities.</p>";
+                fundingList.textContent =
+                    "Unable to load funding opportunities.";
             }
         }
 
+
+        function addDetail(container, label, value) {
+            const paragraph = document.createElement("p");
+
+            const strong = document.createElement("strong");
+            strong.textContent = label + ": ";
+
+            paragraph.appendChild(strong);
+            paragraph.appendChild(
+                document.createTextNode(value || "Not confirmed")
+            );
+
+            container.appendChild(paragraph);
+        }
+
+
+        async function loadSources() {
+            const sourcesList =
+                document.getElementById("sources-list");
+
+            sourcesList.replaceChildren();
+
+            try {
+                const response = await fetch("/api/sources");
+
+                if (!response.ok) {
+                    throw new Error("Sources request failed");
+                }
+
+                const sources = await response.json();
+
+                sources.forEach(function(source) {
+                    const row = document.createElement("tr");
+
+                    const nameCell = document.createElement("td");
+                    nameCell.textContent = source.name;
+
+                    const categoryCell = document.createElement("td");
+                    categoryCell.textContent = source.category;
+
+                    const linkCell = document.createElement("td");
+                    const link = document.createElement("a");
+
+                    link.href = source.url;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "Visit Website";
+
+                    linkCell.appendChild(link);
+
+                    row.appendChild(nameCell);
+                    row.appendChild(categoryCell);
+                    row.appendChild(linkCell);
+
+                    sourcesList.appendChild(row);
+                });
+
+            } catch (error) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+
+                cell.colSpan = 3;
+                cell.textContent =
+                    "Unable to load funding sources.";
+
+                row.appendChild(cell);
+                sourcesList.appendChild(row);
+            }
+        }
+
+
+        async function loadPages() {
+            const pagesList =
+                document.getElementById("pages-list");
+
+            pagesList.textContent =
+                "Checking collected website pages...";
+
+            try {
+                const response =
+                    await fetch("/api/funding-pages");
+
+                if (!response.ok) {
+                    throw new Error("Pages request failed");
+                }
+
+                const data = await response.json();
+
+                pagesList.replaceChildren();
+
+                if (!Array.isArray(data)) {
+                    pagesList.textContent =
+                        data.message ||
+                        "Funding pages have not been collected yet.";
+
+                    return;
+                }
+
+                if (data.length === 0) {
+                    pagesList.textContent =
+                        "No website pages have been collected yet.";
+
+                    return;
+                }
+
+                data.forEach(function(page) {
+                    const paragraph = document.createElement("p");
+
+                    paragraph.textContent =
+                        page.source + ": " +
+                        (page.status || "Unknown");
+
+                    pagesList.appendChild(paragraph);
+                });
+
+            } catch (error) {
+                pagesList.textContent =
+                    "Unable to load website reading status.";
+            }
+        }
+
+
         loadFunding();
+        loadSources();
+        loadPages();
 
     </script>
 
