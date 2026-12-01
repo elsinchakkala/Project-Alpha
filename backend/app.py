@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -7,7 +6,10 @@ from funding_agent import load_funding_sources
 
 app = Flask(__name__)
 
-PAGES_FILE = Path(__file__).parent / "funding_pages.json"
+BASE_DIR = Path(__file__).parent
+
+PAGES_FILE = BASE_DIR / "funding_pages.json"
+FUNDING_FILE = BASE_DIR / "funding.json"
 
 
 @app.route("/")
@@ -27,7 +29,13 @@ def health():
 
 @app.route("/funding")
 def funding():
-    return jsonify([])
+    if not FUNDING_FILE.exists():
+        return jsonify([])
+
+    with open(FUNDING_FILE, "r", encoding="utf-8") as file:
+        opportunities = json.load(file)
+
+    return jsonify(opportunities)
 
 
 @app.route("/sources")
@@ -51,4 +59,3 @@ def funding_pages():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
-
