@@ -16,12 +16,14 @@ CANDIDATE_FILE = Path(__file__).parent / "funding_candidates.json"
 MAX_LINKS_PER_SOURCE = 6
 
 LINK_KEYWORDS = [
-    "call for",
+    "call for proposals",
+    "call for applications",
+    "funding opportunity",
+    "research grant",
+    "grant",
     "proposal",
     "funding",
-    "grant",
     "application",
-    "research project",
     "scheme",
     "opportunity",
     "notification"
@@ -32,11 +34,24 @@ CALL_KEYWORDS = [
     "call for applications",
     "funding opportunity",
     "research grant",
-    "research project",
     "applications invited",
     "submit proposal",
     "inviting proposals",
     "expression of interest"
+]
+
+GENERIC_PAGE_KEYWORDS = [
+    "home page",
+    "homepage",
+    "login",
+    "sign in",
+    "dashboard",
+    "portal",
+    "electronic project proposal management system",
+    "e-pms",
+    "e-promis",
+    "latest updates",
+    "call for proposals"
 ]
 
 DEADLINE_KEYWORDS = [
@@ -184,22 +199,54 @@ def looks_like_funding_call(page_text):
     )
 
 
+def is_generic_page(title, url):
+    text = (title + " " + url).lower()
+
+    return any(
+        keyword in text
+        for keyword in GENERIC_PAGE_KEYWORDS
+    )
+
+
 def collect_candidates(pages):
     candidates = []
+    seen_urls = set()
+    seen_titles = set()
+
+    today = datetime.now(timezone.utc).date()
 
     for page in pages:
         if page.get("status") != "Fetched":
             continue
 
+        title = page.get("page_title", "").strip()
+        url = page.get("url", "").strip()
         page_text = page.get("page_text", "")
 
+        if not title or not url:
+            continue
+
+        if is_generic_page(title, url):
+            continue
+
         if not looks_like_funding_call(page_text):
+            continue
+
+        normalized_url = url.split("#")[0].rstrip("/").lower()
+        normalized_title = re.sub(
+            r"\s+", " ", title.lower()
+        ).strip()
+
+        if normalized_url in seen_urls:
+            continue
+
+        if normalized_title in seen_titles:
             continue
 
         deadline_dates = extract_deadline_text(page_text)
 
         candidates.append({
-            "title": page.get("page_title", "Untitled"),
+            "title": title,
             "agency": page.get("source", "Unknown"),
             "research_area": "Not extracted",
             "opening_date": "Not extracted",
@@ -211,13 +258,16 @@ def collect_candidates(pages):
             "funding_amount": "Not extracted",
             "eligibility": "Not extracted",
             "status": "Needs verification",
-            "official_link": page.get("url", ""),
+            "official_link": url,
             "last_verified": page.get("fetched_at", ""),
             "verification_note": (
-                "Candidate identified from official webpage. "
-                "Check the original call before publishing."
+                "Candidate identified from an official source. "
+                "Deadline and open status must be checked manually."
             )
         })
+
+        seen_urls.add(normalized_url)
+        seen_titles.add(normalized_title)
 
     return candidates
 
@@ -240,7 +290,9 @@ def fetch_source_pages():
                 main_page = fetch_page(session, source["url"])
 
                 if main_page is None:
-                    raise ValueError("Source did not return an HTML page")
+                    raise ValueError(
+                        "Source did not return an HTML page"
+                    )
 
                 fetched_at = datetime.now(
                     timezone.utc
@@ -262,7 +314,10 @@ def fetch_source_pages():
 
                 for link in relevant_links:
                     try:
-                        print("Reading linked page:", link["link_text"])
+                        print(
+                            "Reading linked page:",
+                            link["link_text"]
+                        )
 
                         linked_page = fetch_page(
                             session,
@@ -284,7 +339,10 @@ def fetch_source_pages():
                         })
 
                     except requests.RequestException as error:
-                        print("Could not read linked page:", error)
+                        print(
+                            "Could not read linked page:",
+                            error
+                        )
 
                 print("Successfully read:", source["name"])
 
@@ -299,12 +357,22 @@ def fetch_source_pages():
                 print("Could not read:", source["name"])
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as file:
-        json.dump(results, file, indent=4, ensure_ascii=False)
+        json.dump(
+            results,
+            file,
+            indent=4,
+            ensure_ascii=False
+        )
 
     candidates = collect_candidates(results)
 
     with open(CANDIDATE_FILE, "w", encoding="utf-8") as file:
-        json.dump(candidates, file, indent=4, ensure_ascii=False)
+        json.dump(
+            candidates,
+            file,
+            indent=4,
+            ensure_ascii=False
+        )
 
     print("Page content saved to:", OUTPUT_FILE)
     print("Funding candidates saved to:", CANDIDATE_FILE)
