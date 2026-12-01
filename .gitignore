@@ -1,0 +1,12 @@
+
+# GitHub Actions Runner files
+actions-runner*/
+actions-runner-linux-x64-*.tar.gz
+bin/
+externals/
+config.sh
+env.sh
+run.sh
+run-helper.cmd.template
+run-helper.sh.template
+safe_sleep.sh
