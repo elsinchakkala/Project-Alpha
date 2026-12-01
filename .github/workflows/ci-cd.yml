@@ -1,0 +1,144 @@
+
+
+name: Project Alpha CI-CD
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Prepare image names
+        run: |
+          REPO=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE_BASE=ghcr.io/$REPO" >> "$GITHUB_ENV"
+
+      - name: Build backend image
+        run: |
+          docker build \
+            -t "$IMAGE_BASE-backend:$GITHUB_SHA" \
+            ./backend
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            -t "$IMAGE_BASE-frontend:$GITHUB_SHA" \
+            ./frontend
+
+      - name: Test frontend and backend
+        run: |
+          docker network create project-alpha-test
+
+          docker run -d \
+            --name backend-test \
+            --network project-alpha-test \
+            --network-alias backend \
+            "$IMAGE_BASE-backend:$GITHUB_SHA"
+
+          docker run -d \
+            --name frontend-test \
+            --network project-alpha-test \
+            -p 8080:80 \
+            "$IMAGE_BASE-frontend:$GITHUB_SHA"
+
+          sleep 10
+
+          curl --fail http://localhost:8080/
+          curl --fail http://localhost:8080/api/health
+          curl --fail http://localhost:8080/api/funding
+
+      - name: Login to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io \
+            -u "$GITHUB_ACTOR" \
+            --password-stdin
+
+      - name: Push Docker images to GHCR
+        run: |
+          docker tag "$IMAGE_BASE-backend:$GITHUB_SHA" \
+            "$IMAGE_BASE-backend:latest"
+
+          docker tag "$IMAGE_BASE-frontend:$GITHUB_SHA" \
+            "$IMAGE_BASE-frontend:latest"
+
+          docker push "$IMAGE_BASE-backend:$GITHUB_SHA"
+          docker push "$IMAGE_BASE-backend:latest"
+
+          docker push "$IMAGE_BASE-frontend:$GITHUB_SHA"
+          docker push "$IMAGE_BASE-frontend:latest"
+
+  deploy-to-ec2:
+    needs: build-and-test
+    runs-on: [self-hosted, linux, x64]
+
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Prepare image names
+        run: |
+          REPO=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE_BASE=ghcr.io/$REPO" >> "$GITHUB_ENV"
+
+      - name: Login to GHCR on EC2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GH_TOKEN" | sudo docker login ghcr.io \
+            --username "$GITHUB_ACTOR" \
+            --password-stdin
+
+      - name: Pull Docker images
+        run: |
+          sudo docker pull "$IMAGE_BASE-backend:$GITHUB_SHA"
+          sudo docker pull "$IMAGE_BASE-frontend:$GITHUB_SHA"
+
+      - name: Prepare Docker network
+        run: |
+          sudo docker network inspect project-alpha-net \
+            >/dev/null 2>&1 || \
+            sudo docker network create project-alpha-net
+
+      - name: Remove previous containers
+        run: |
+          sudo docker rm -f project-alpha-frontend \
+            project-alpha-backend || true
+
+      - name: Deploy backend
+        run: |
+          sudo docker run -d \
+            --restart unless-stopped \
+            --name project-alpha-backend \
+            --network project-alpha-net \
+            --network-alias backend \
+            "$IMAGE_BASE-backend:$GITHUB_SHA"
+
+      - name: Deploy frontend
+        run: |
+          sudo docker run -d \
+            --restart unless-stopped \
+            --name project-alpha-frontend \
+            --network project-alpha-net \
+            -p 80:80 \
+            "$IMAGE_BASE-frontend:$GITHUB_SHA"
+
+      - name: Verify deployment
+        run: |
+          sleep 10
+          curl --fail http://localhost/
+          curl --fail http://localhost/api/health
+          curl --fail http://localhost/api/funding
